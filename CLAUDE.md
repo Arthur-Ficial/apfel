@@ -89,7 +89,7 @@ apfel.franzai.com is part of the product surface. Its repo `Arthur-Ficial/apfel-
 Pages that MUST match the latest release:
 - **The apfel AI tutorial** in every language: `https://apfel.franzai.com/<lang>/a/apfel-ai-tutorial/` (source `content/<lang>/a/apfel-ai-tutorial.md`; `en` is the source of truth, all 46 other languages are translations, hreflang-linked).
 - **The landing page** in all 47 languages: `content/<lang>/index.md` -> `/` and `/<lang>/` (stats via `update-stats.sh`).
-- **The terminal demo video** embedded on those pages (VHS tape, real commands, real output): re-record it on the release binary when a command in it changes or the version it shows is older than the current release.
+- **The terminal demo video** embedded on the tutorial pages only, not on the landing page (VHS tape, real commands, real output): re-record it on the release binary when a command in it changes or the version it shows is older than the current release.
 - **The translated READMEs** in this repo (`i18n/README.<code>.md`, see above).
 
 Update rule - same weight as the `fm` rule above:
@@ -387,7 +387,7 @@ apfel ships through two channels. All pull the same tarball from each GitHub Rel
 - [ ] `./scripts/post-release-verify.sh` passed
 - [ ] CLAUDE.md version and test counts updated (if changed)
 - [ ] Tutorial (`/<lang>/a/apfel-ai-tutorial/`, all languages) rerun on the release binary, outputs + "tested on" line + known-bug notes updated, translations synced, deployed (see "Website tutorial + multilingual pages")
-- [ ] Landing page in all 47 languages + demo video current, `i18n/README.*.md` synced
+- [ ] Landing page in all 47 languages + tutorial demo video current, `i18n/README.*.md` synced
 - [ ] File a ticket on `Arthur-Ficial/apfel-web` if the landing page needs update
 
 ## CI / GitHub Actions
