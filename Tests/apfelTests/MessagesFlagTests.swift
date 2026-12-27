@@ -64,6 +64,33 @@ func runMessagesFlagTests() {
         }
     }
 
+    test("developer message is accepted (server parity)") {
+        let msgs = try MessagesInput.decode("""
+        [{"role":"developer","content":"Be terse."},{"role":"user","content":"hi"}]
+        """)
+        try assertEqual(msgs.count, 2)
+        try assertEqual(msgs[0].role, "developer")
+        try assertEqual(msgs[0].textContent, "Be terse.")
+    }
+
+    test("every server role is accepted (server parity)") {
+        let msgs = try MessagesInput.decode("""
+        [{"role":"system","content":"Be terse."},
+         {"role":"developer","content":"Use tools."},
+         {"role":"user","content":"add 1+1"},
+         {"role":"assistant","content":null,"tool_calls":[{"id":"c1","type":"function","function":{"name":"add","arguments":"{}"}}]},
+         {"role":"tool","content":"2","tool_call_id":"c1"}]
+        """)
+        try assertEqual(Set(msgs.map(\.role)), ChatRequestValidator.knownRoles)
+    }
+
+    test("unknown role error lists every server role") {
+        let message = MessagesInput.Error.unknownRole("wizard").message
+        for role in ChatRequestValidator.knownRoles {
+            try assertTrue(message.contains(role), "\(role) missing from: \(message)")
+        }
+    }
+
     test("trailing assistant message throws invalidLastRole (server parity)") {
         do {
             _ = try MessagesInput.decode("[{\"role\":\"user\",\"content\":\"x\"},{\"role\":\"assistant\",\"content\":\"y\"}]")

@@ -7,6 +7,10 @@ and this project adheres to [https://semver.org/](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `--messages` and `--batch` conversations accept `developer` messages, as `/v1/chat/completions` already does. They were rejected with `unknown role "developer"`; the CLI now checks roles against the server's list, `ChatRequestValidator.knownRoles`.
+
 ## [1.20.0] - 2026-11-24
 
 ### Changed
