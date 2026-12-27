@@ -27,7 +27,7 @@ public enum MessagesInput {
             case .emptyMessages:
                 return "messages array is empty"
             case .unknownRole(let role):
-                return "unknown role \"\(role)\" (allowed: system, user, assistant, tool)"
+                return "unknown role \"\(role)\" (allowed: system, developer, user, assistant, tool)"
             case .invalidLastRole(let role):
                 return "last message must have role user or tool, got \"\(role)\""
             case .emptyLastMessage:
@@ -35,8 +35,6 @@ public enum MessagesInput {
             }
         }
     }
-
-    static let allowedRoles: Set<String> = ["system", "user", "assistant", "tool"]
 
     private struct Wrapper: Decodable {
         let messages: [OpenAIMessage]
@@ -58,7 +56,7 @@ public enum MessagesInput {
         }
 
         guard let last = messages.last else { throw Error.emptyMessages }
-        for m in messages where !allowedRoles.contains(m.role) {
+        for m in messages where !ChatRequestValidator.knownRoles.contains(m.role) {
             throw Error.unknownRole(m.role)
         }
         guard last.role == "user" || last.role == "tool" else {
