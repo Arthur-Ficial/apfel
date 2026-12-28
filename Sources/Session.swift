@@ -86,6 +86,22 @@ func processPrompt(
         }
     }
 
+    // Pre-flight budget check: on macOS 26.1 the runtime rejects an
+    // oversized prompt as "unsupported language" instead of context
+    // overflow (#544). The one-shot path checks before entering here;
+    // the chat path needs the same guard before every turn (#602).
+    let preEntries = sessionInputEntries(
+        builtEntries: transcriptEntries(session.transcript),
+        finalPrompt: prompt, options: options, finalPieces: pieces)
+    let preBudget = await TokenCounter.shared.inputBudget(
+        reservedForOutput: options.contextConfig.outputReserve)
+    let preTokens = await TokenCounter.shared.countInput(entries: preEntries)
+    if preTokens > preBudget {
+        throw contextOverflowError(
+            tokenCount: preTokens,
+            contextSize: await TokenCounter.shared.contextSize)
+    }
+
     var content: String
     var finishReason: FinishReason = .stop
     // Print deltas only on the live streaming path with no MCP tools (tool calls

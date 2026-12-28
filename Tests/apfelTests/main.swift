@@ -81,6 +81,7 @@ suite("ServedModelTests") { runServedModelTests() }
 suite("JSONFenceStripperTests") { runJSONFenceStripperTests() }
 suite("LogBodyTests") { runLogBodyTests() }
 suite("PromptBudgetCheckTests") { runPromptBudgetCheckTests() }
+suite("ChatBudgetPreflightTests") { runChatBudgetPreflightTests() }
 suite("TokenEstimateTests") { runTokenEstimateTests() }
 suite("CodeCropperTests") { runCodeCropperTests() }
 suite("ChatRequestValidatorTests") { runChatRequestValidatorTests() }

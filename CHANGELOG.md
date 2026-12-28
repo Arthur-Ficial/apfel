@@ -7,6 +7,10 @@ and this project adheres to [https://semver.org/](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `--chat` and `--messages` pre-flight budget check: an oversized prompt now exits with `[context overflow]` and the real token count on every OS; on macOS 26.1 the runtime used to reject it as an unsupported language before looking at its size, the same class of bug #544 fixed for one-shot prompts (#602).
+
 ## [1.20.0] - 2026-11-24
 
 ### Changed
