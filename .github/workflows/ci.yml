@@ -116,6 +116,7 @@ jobs:
           # Source scans (model-free): typed retry wiring (#522), no fixed token
           # window in Sources/ (#513), ApfelEngine without host wiring (#531).
           python3 -m pytest Tests/integration/test_typed_retry_wiring.py \
+            Tests/integration/test_messages_schema_budget.py \
             Tests/integration/test_no_context_ceiling_literal.py \
             Tests/integration/test_engine_no_host_injection.py \
             Tests/integration/test_sdk_stamp.py -v --tb=short

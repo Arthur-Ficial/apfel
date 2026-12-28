@@ -7,6 +7,10 @@ and this project adheres to [https://semver.org/](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `--messages --schema` and batch message records with `--schema` now count the output schema when trimming conversation history, preserving room for the reply.
+
 ## [1.20.0] - 2026-11-24
 
 ### Changed

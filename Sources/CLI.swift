@@ -213,8 +213,10 @@ func structuredSinglePrompt(
 ) async throws {
     let session = makeSession(systemPrompt: systemPrompt, options: options)
     debugLog("schema", "prompt_length=\(prompt.count) schema_name=\(schemaName) stream=\(stream)")
+    let schema = try SchemaConverter.generationSchema(fromJSON: schemaJSON, name: schemaName)
     try await respondStructured(
-        session: session, prompt: Prompt(prompt), schemaJSON: schemaJSON, schemaName: schemaName,
+        session: session, prompt: Prompt(prompt), schema: schema,
+        schemaJSON: schemaJSON, schemaName: schemaName,
         stream: stream, options: options)
 }
 
@@ -225,12 +227,12 @@ func structuredSinglePrompt(
 func respondStructured(
     session: LanguageModelSession,
     prompt: Prompt,
+    schema: GenerationSchema,
     schemaJSON: String,
     schemaName: String,
     stream: Bool,
     options: SessionOptions
 ) async throws {
-    let schema = try SchemaConverter.generationSchema(fromJSON: schemaJSON, name: schemaName)
     let renderer = StructuredJSONRenderer(schemaJSON: schemaJSON, name: schemaName)
     let genOpts = makeGenerationOptions(options)
     let retryMax = options.retryEnabled ? options.retryCount : 0
@@ -295,14 +297,18 @@ func messagesPrompt(
     let hasMCPTools = !mcpTools.isEmpty
     debugLog("messages", "count=\(messages.count) stream=\(stream) mcp=\(hasMCPTools) schema=\(schemaJSON != nil)")
 
+    let schema = try schemaJSON.map {
+        try SchemaConverter.generationSchema(fromJSON: $0, name: schemaName ?? "schema")
+    }
     let (session, finalPrompt, _, finalPieces) = try await ContextManager.makeSession(
-        messages: messages, tools: mcpTools, options: options, jsonMode: false, toolChoice: nil)
+        messages: messages, tools: mcpTools, options: options, jsonMode: false, toolChoice: nil,
+        responseSchema: schema)
     let genOpts = makeGenerationOptions(options)
 
-    if let schemaJSON {
+    if let schemaJSON, let schema {
         try await respondStructured(
             session: session, prompt: makeUserPrompt(text: finalPrompt, pieces: finalPieces),
-            schemaJSON: schemaJSON, schemaName: schemaName ?? "schema",
+            schema: schema, schemaJSON: schemaJSON, schemaName: schemaName ?? "schema",
             stream: stream, options: options)
         return 0
     }

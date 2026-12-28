@@ -478,6 +478,23 @@ func runInputTokensCountTests() {
         }
     }
 
+    testAsync("trimming: counting the output schema trims an otherwise fitting conversation") {
+        let messages = [user("old"), assistant("okay"), user("q")]
+        let schema = try SchemaConverter.generationSchema(
+            fromJSON: #"{"type":"object","properties":{"city":{"type":"string"}}}"#, name: "city")
+        // The plain conversation fills all eight tokens. The scripted schema
+        // costs seven, leaving room for only the final question.
+        for format in [nil, schema] {
+            let prepared = try await ContextManager.prepareEntries(
+                messages: messages, tools: nil, options: .defaults, responseSchema: format)
+            let kept = await trimHistoryEntriesToBudget(
+                baseEntries: prepared.base, historyEntries: prepared.history, finalEntry: prepared.final,
+                budget: 8, config: ContextConfig(strategy: .newestFirst),
+                count: { entries in entries.reduce(0) { $0 + ScriptedExactCounter.price($1) } })
+            try assertEqual(kept?.count, format == nil ? 2 : 0)
+        }
+    }
+
     testAsync("trimming: the shared trimmer honors an injected counter") {
         let prepared = try await ContextManager.prepareEntries(
             messages: [user(String(repeating: "a", count: 50)), assistant("bb"), user("q")],
