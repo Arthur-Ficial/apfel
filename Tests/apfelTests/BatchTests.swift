@@ -145,6 +145,15 @@ func runBatchTests() {
         try assertEqual(r.input, .prompt("line one\nline two"))
     }
 
+    test("parser: messages record preserves a captioned image") {
+        let line = #"{"custom_id":"m","messages":[{"role":"user","content":[{"type":"text","text":"Describe this"},{"type":"image_url","image_url":{"url":"data:image/png;base64,iVBORw0KGgo="}}]}]}"#
+        let r = try record(BatchRecordParser.parse(bytes(line), line: 1))
+        guard case .messages(let json) = r.input else { throw TestFailure("expected messages") }
+        let message = try MessagesInput.decode(json)[0]
+        try assertEqual(message.textIgnoringImages, "Describe this")
+        try assertEqual(message.imageParts.count, 1)
+    }
+
     test("parser: messages record keeps a validated conversation") {
         let r = try record(BatchRecordParser.parse(bytes(#"{"custom_id":"m","messages":[{"role":"system","content":"Be brief"},{"role":"user","content":"hi"}]}"#), line: 1))
         guard case .messages(let json) = r.input else { throw TestFailure("expected messages") }

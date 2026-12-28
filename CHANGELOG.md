@@ -7,6 +7,10 @@ and this project adheres to [https://semver.org/](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `--messages` and `--batch` now accept a final user message containing an image with or without a caption. On macOS 26, the error now explains that image input requires macOS 27.
+
 ## [1.20.0] - 2026-11-24
 
 ### Changed

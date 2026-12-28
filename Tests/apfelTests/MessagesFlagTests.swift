@@ -7,6 +7,7 @@
 import Foundation
 import ApfelCore
 import ApfelCLI
+import ApfelEngine
 
 private let twoTurn = """
 [{"role":"user","content":"What is the capital of Austria?"},
@@ -71,6 +72,40 @@ func runMessagesFlagTests() {
         } catch let e as MessagesInput.Error {
             try assertEqual(e, .invalidLastRole("assistant"))
         }
+    }
+
+    let imageURL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+    let image = #"{"type":"image_url","image_url":{"url":"\#(imageURL)"}}"#
+
+    test("a captioned image reaches prompt handling") {
+        let json = #"[{"role":"user","content":[{"type":"text","text":"Describe this"},\#(image)]}]"#
+        let message = try MessagesInput.decode(json)[0]
+        try assertEqual(message.textIgnoringImages, "Describe this")
+        try assertEqual(message.imageParts.first?.url, imageURL)
+        if runtimeSupportsVision {
+            let pieces = try promptPieces(of: message)
+            try assertEqual(pieces.count, 2)
+            guard case .text("Describe this") = pieces[0], case .image = pieces[1] else {
+                throw TestFailure("expected caption followed by image")
+            }
+        } else {
+            do {
+                _ = try promptPieces(of: message)
+                throw TestFailure("expected unsupported image error")
+            } catch ApfelError.invalidImageInput(let reason) {
+                try assertEqual(reason, ChatRequestValidationFailure.imageContent.message)
+            }
+        }
+    }
+
+    test("an image-only user message preserves a decodable image") {
+        let message = try MessagesInput.decode(#"[{"role":"user","content":[\#(image)]}]"#)[0]
+        guard let url = message.imageParts.first?.url,
+              case .success(let parsed) = ImageInput.parseDataURL(url) else {
+            throw TestFailure("expected an image data URL")
+        }
+        let decoded = try decodePromptImage(data: parsed.data, label: parsed.mediaType)
+        try assertEqual(decoded.image.width, 1)
     }
 
     test("empty last user content throws emptyLastMessage (server parity)") {
