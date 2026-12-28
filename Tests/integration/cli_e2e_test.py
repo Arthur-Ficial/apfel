@@ -509,6 +509,17 @@ def test_count_tokens_strict_exit_over_budget():
 
 
 @pytest.mark.model
+@pytest.mark.parametrize("extra_args, expected_exit", [([], 0), (["--strict"], 4)])
+def test_count_tokens_mcp_over_budget(extra_args, expected_exit):
+    result = run_cli(
+        ["--count-tokens", "-o", "json", "--mcp", MCP_CALC, *extra_args, "x" * 50000],
+        timeout=60,
+    )
+    assert result.returncode == expected_exit, result.stderr
+    assert json.loads(result.stdout)["fits"] is False
+
+
+@pytest.mark.model
 def test_count_tokens_mcp_total_includes_prompt():
     """#399: --count-tokens --mcp must include the prompt in `total`.
 
