@@ -7,6 +7,10 @@ and this project adheres to [https://semver.org/](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Assistant messages that carry both text and tool_calls keep their text in the model history (--messages and /v1/chat/completions); before, the text was silently dropped. The text is trimmed together with its tool call and results.
+
 ## [1.20.0] - 2026-11-24
 
 ### Changed

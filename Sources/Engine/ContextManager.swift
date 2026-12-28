@@ -179,7 +179,20 @@ package enum ContextManager {
 
         // Tool results resolve their name through the call they answer (#482).
         let callNames = ToolExchangeGrouping.callNames(in: history)
-        let historyEntries = try history.compactMap { try historyEntry(for: $0, options: options, callNames: callNames) }
+        let historyEntries = try history.flatMap { message -> [Transcript.Entry] in
+            let entry = try historyEntry(for: message, options: options, callNames: callNames)
+            guard message.role == "assistant", let calls = message.tool_calls, !calls.isEmpty,
+                  case .response(let response)? = entry else {
+                return entry.map { [$0] } ?? []
+            }
+            let transcriptCalls = makeToolCalls(calls)
+            guard !transcriptCalls.isEmpty else { return [.response(response)] }
+            if message.textContent?.isEmpty == false {
+                let id = mixedTurnCallsID(for: response)
+                return [.response(response), .toolCalls(Transcript.ToolCalls(id: id, transcriptCalls))]
+            }
+            return [.toolCalls(Transcript.ToolCalls(transcriptCalls))]
+        }
         // Image-bearing final turns are built from their pieces so the entry
         // matches what respond() will actually send (#510); the text-only
         // path is byte-identical to before.
@@ -251,6 +264,23 @@ package enum ContextManager {
         return parts.joined(separator: "\n\n")
     }
 
+    private static func makeToolCalls(_ calls: [ToolCall]) -> [Transcript.ToolCall] {
+        calls.compactMap { call -> Transcript.ToolCall? in
+            // Unparseable client-supplied arguments must not drop the
+            // call and orphan its results (#482): keep it with empty
+            // arguments instead.
+            guard let arguments = SchemaConverter.makeArguments(call.function.arguments)
+                    ?? SchemaConverter.makeArguments("{}") else {
+                return nil
+            }
+            return Transcript.ToolCall(
+                id: call.id,
+                toolName: call.function.name,
+                arguments: arguments
+            )
+        }
+    }
+
     private static func historyEntry(
         for message: OpenAIMessage,
         options: SessionOptions,
@@ -270,25 +300,6 @@ package enum ContextManager {
             return makePromptEntry(text, options: options)
 
         case "assistant":
-            if let calls = message.tool_calls, !calls.isEmpty {
-                let transcriptCalls = calls.compactMap { call -> Transcript.ToolCall? in
-                    // Unparseable client-supplied arguments must not drop the
-                    // call and orphan its results (#482): keep it with empty
-                    // arguments instead.
-                    guard let arguments = SchemaConverter.makeArguments(call.function.arguments)
-                            ?? SchemaConverter.makeArguments("{}") else {
-                        return nil
-                    }
-                    return Transcript.ToolCall(
-                        id: call.id,
-                        toolName: call.function.name,
-                        arguments: arguments
-                    )
-                }
-                guard !transcriptCalls.isEmpty else { return nil }
-                return .toolCalls(Transcript.ToolCalls(transcriptCalls))
-            }
-
             let text = message.textContent ?? ""
             let segment = Transcript.TextSegment(content: text)
             return .response(Transcript.Response(assetIDs: [], segments: [.text(segment)]))

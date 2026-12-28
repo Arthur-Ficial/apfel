@@ -478,6 +478,48 @@ func runInputTokensCountTests() {
         }
     }
 
+    testAsync("prepared input: assistant text stays with its tool calls and results") {
+        let messages = try MessagesInput.decode("""
+        [{"role":"assistant","content":"Budget is $75.","tool_calls":[
+            {"id":"call_0","type":"function","function":{"name":"search","arguments":"{}"}}]},
+         {"role":"tool","tool_call_id":"call_0","content":"ok"},
+         {"role":"user","content":"q"}]
+        """)
+        let prepared = try await ContextManager.prepareEntries(messages: messages, tools: nil, options: .defaults)
+        let history = prepared.history
+        guard history.count == 3, case .response(let response) = history[0],
+              case .text(let text)? = response.segments.first,
+              case .toolCalls(let calls) = history[1], case .toolOutput(let output) = history[2] else {
+            throw TestFailure("expected assistant text, calls, then output")
+        }
+        try assertEqual(text.content, "Budget is $75.")
+        try assertEqual(calls.map(\.id), ["call_0"])
+        try assertEqual(output.id, "call_0")
+        // The calls, result and final prompt fit by themselves.
+        let kept = await trimHistoryEntriesToBudget(
+            baseEntries: prepared.base, historyEntries: history, finalEntry: prepared.final,
+            budget: 8, config: ContextConfig(strategy: .newestFirst),
+            count: { entries in entries.reduce(0) { $0 + ScriptedExactCounter.price($1) } })
+        try assertEqual(kept?.count, 0)
+    }
+
+    testAsync("prepared input: empty assistant text adds no entry before a tool call") {
+        let messages = try MessagesInput.decode("""
+        [{"role":"assistant","content":"earlier"},
+         {"role":"assistant","content":"","tool_calls":[
+            {"id":"call_0","type":"function","function":{"name":"search","arguments":"{}"}}]},
+         {"role":"tool","tool_call_id":"call_0","content":"ok"},
+         {"role":"user","content":"q"}]
+        """)
+        let prepared = try await ContextManager.prepareEntries(messages: messages, tools: nil, options: .defaults)
+        try assertEqual(prepared.history.count, 3)
+        let kept = await trimHistoryEntriesToBudget(
+            baseEntries: prepared.base, historyEntries: prepared.history, finalEntry: prepared.final,
+            budget: 8, config: ContextConfig(strategy: .newestFirst),
+            count: { entries in entries.reduce(0) { $0 + ScriptedExactCounter.price($1) } })
+        try assertEqual(kept?.count, 2, "the earlier response trims independently")
+    }
+
     testAsync("trimming: the shared trimmer honors an injected counter") {
         let prepared = try await ContextManager.prepareEntries(
             messages: [user(String(repeating: "a", count: 50)), assistant("bb"), user("q")],
