@@ -7,6 +7,10 @@ and this project adheres to [https://semver.org/](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Tool results truncated to a budget of 24 tokens or fewer no longer grow by the length of the truncation marker. They are cut to a plain prefix that fits.
+
 ## [1.20.0] - 2026-11-24
 
 ### Changed
