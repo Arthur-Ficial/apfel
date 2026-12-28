@@ -139,7 +139,8 @@ private func generateBatchRecord(
                 messages.insert(OpenAIMessage(role: "system", content: .text(systemPrompt)), at: 0)
             }
             let built = try await ContextManager.makeSession(
-                messages: messages, tools: nil, options: options, jsonMode: false, toolChoice: nil)
+                messages: messages, tools: nil, options: options, jsonMode: false, toolChoice: nil,
+                responseSchema: schema)
             session = built.session
             finalPrompt = built.finalPrompt
             pieces = built.finalPieces
