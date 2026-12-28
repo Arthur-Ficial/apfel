@@ -376,13 +376,17 @@ func countTokens(
         noToolEntries = nil
     }
 
+    let systemTokens: Int
+    if let sys = systemPrompt, !sys.isEmpty {
+        systemTokens = await TokenCounter.shared.count(sys)
+    } else {
+        systemTokens = 0
+    }
+
     let total: Int
     if modelUnavailable {
-        var approxTotal = await TokenCounter.shared.count(mergedPrompt)
-        if let sys = systemPrompt, !sys.isEmpty {
-            approxTotal += await TokenCounter.shared.count(sys)
-        }
-        total = approxTotal
+        let mergedTokens = await TokenCounter.shared.count(mergedPrompt)
+        total = TokenEstimate.promptFallback(promptTokens: mergedTokens, systemTokens: systemTokens)
     } else {
         total = await TokenCounter.shared.count(entries: inputEntries)
     }
@@ -392,13 +396,6 @@ func countTokens(
     if !positionalPrompt.isEmpty { promptParts.append(positionalPrompt) }
     let promptText = promptParts.joined(separator: "\n\n")
     let promptTokens = await TokenCounter.shared.count(promptText)
-
-    let systemTokens: Int
-    if let sys = systemPrompt, !sys.isEmpty {
-        systemTokens = await TokenCounter.shared.count(sys)
-    } else {
-        systemTokens = 0
-    }
 
     var fileTokenCounts: [FileTokenCount] = []
     for attachment in fileAttachments {
