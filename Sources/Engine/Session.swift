@@ -322,12 +322,27 @@ where BaseEntries.Element == Transcript.Entry, HistoryEntries.Element == Transcr
 
 // MARK: - Tool exchange groups (#482)
 
+/// Link a mixed turn's calls to its response without grouping unrelated adjacent turns.
+func mixedTurnCallsID(for response: Transcript.Response) -> String {
+    "calls-\(response.id)"
+}
+
 /// Indivisible index ranges into `history`: an assistant tool-call entry stays
 /// with the tool outputs that answer it, so no trimming boundary can hand the
 /// model an orphaned call or an unexplained result (#482). Everything else is
 /// one group per entry, so tool-free history trims exactly as before.
 func historyGroups(_ history: [Transcript.Entry]) -> [Range<Int>] {
-    ToolExchangeGrouping.groups(history.map(historyItem))
+    var groups: [Range<Int>] = []
+    for group in ToolExchangeGrouping.groups(history.map(historyItem)) {
+        let start = group.lowerBound
+        if start > 0, case .toolCalls(let calls) = history[start],
+           case .response(let response) = history[start - 1], calls.id == mixedTurnCallsID(for: response) {
+            groups[groups.count - 1] = (start - 1)..<group.upperBound
+        } else {
+            groups.append(group)
+        }
+    }
+    return groups
 }
 
 private func historyItem(_ entry: Transcript.Entry) -> HistoryItem {
