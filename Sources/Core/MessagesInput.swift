@@ -64,7 +64,7 @@ public enum MessagesInput {
         guard last.role == "user" || last.role == "tool" else {
             throw Error.invalidLastRole(last.role)
         }
-        if last.role == "user" {
+        if last.role == "user", !last.containsImageContent {
             let text = (last.textContent ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { throw Error.emptyLastMessage }
         }
