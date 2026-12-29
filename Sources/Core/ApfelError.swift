@@ -178,6 +178,11 @@ public enum ApfelError: Error, Equatable, Hashable, Sendable {
         case .contextWindowExceeded(let tokenCount, let contextSize):
             // The numbers are runtime-reported (or runtime-counted), never
             // hardcoded - the window stays dynamic (#330, #192).
+            // An input within the window failed the budget check: it fits, but
+            // not together with the tokens reserved for output (#509).
+            if tokenCount <= contextSize {
+                return "Input leaves too little of the model's context window for the answer: the input is \(tokenCount) tokens, the window is \(contextSize) tokens. Shorten the input or lower the output reserve."
+            }
             return "Input exceeds the model's context window: the input is \(tokenCount) tokens, the window is \(contextSize) tokens. Shorten the conversation history."
         case .rateLimited:
             return "Apple Intelligence is rate limited. Retry after a few seconds."
