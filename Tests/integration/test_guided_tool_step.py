@@ -167,14 +167,16 @@ SIX_TOOLS = [CALC, WEATHER, TIME] + [
         ("convert_currency", "amount", "Convert an amount of money between two currencies at today's rate."),
     ]
 ]
-FILLER = "The quick brown fox jumps over the lazy dog near the quiet river bank. "
+# Numbered, not one sentence repeated: the AFM 3 Core Advanced guardrail blocks
+# long verbatim repetition (#509).
+FILLER = [f"Note {i}: the river stone number {i} is smooth and grey. " for i in range(1500)]
 
 
 def _overflows(base, repeats):
     # One user turn, no history: nothing for the trimming strategy to drop,
     # so the pre-generation budget check decides. max_tokens only caps the
     # visible answer; the output reserve is fixed by the server.
-    r = _chat({"messages": [{"role": "user", "content": "Summarize these notes in one line. " + FILLER * repeats}],
+    r = _chat({"messages": [{"role": "user", "content": "Summarize these notes in one line. " + "".join(FILLER[:repeats])}],
                "tools": SIX_TOOLS, "max_tokens": 8}, base=base)
     if r.status_code == 400 and "context_length_exceeded" in r.text:
         return True
@@ -188,7 +190,7 @@ def test_guided_step_that_does_not_fit_falls_back_to_free_text(text_server):
     # free-text format does not. A request free text can serve must not
     # become a 400 just because guided is the default.
     require_model()
-    lo, hi = 1, 1500  # largest repeat count the free-text format still fits
+    lo, hi = 1, len(FILLER)  # largest repeat count the free-text format still fits
     assert not _overflows(text_server, lo) and _overflows(text_server, hi)
     while hi - lo > 1:
         mid = (lo + hi) // 2
