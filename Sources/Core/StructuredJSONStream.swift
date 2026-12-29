@@ -180,8 +180,9 @@ package enum StructuredJSON {
 /// Thrown when the final document does not extend the text already streamed.
 /// That would mean a client concatenating the deltas holds invalid JSON, so
 /// it is reported as an error instead of being papered over.
-package struct StructuredJSONStreamError: Error, Equatable, Sendable {
+package struct StructuredJSONStreamError: LocalizedError, Equatable, Sendable {
     package let message: String
+    package var errorDescription: String? { message }
 }
 
 /// Tracks what has been streamed and turns successive stable prefixes into
@@ -211,8 +212,29 @@ package struct StructuredJSONStreamer: Sendable {
     package mutating func finish(with final: String) throws -> String? {
         guard final.unicodeScalars.starts(with: emitted.unicodeScalars) else {
             throw StructuredJSONStreamError(message:
-                "structured stream is not append-only: the final JSON does not extend the \(emittedScalars) characters already sent")
+                "the final JSON does not match the \(emittedScalars) characters already sent. The streamed output is incomplete.")
         }
         return advance(to: final)
+    }
+}
+
+/// Share one append-only JSON stream across CLI retry attempts.
+package actor StructuredJSONPrintSink {
+    private var streamer = StructuredJSONStreamer()
+    private let emit: @Sendable (String) -> Void
+
+    package init(emit: @escaping @Sendable (String) -> Void = StreamPrintSink.printAndFlush) {
+        self.emit = emit
+    }
+
+    package func feed(cumulative prefix: String) {
+        if let delta = streamer.advance(to: prefix) { emit(delta) }
+    }
+
+    package func finish(with final: String?) throws {
+        guard let final else {
+            throw StructuredJSONStreamError(message: "structured stream ended without a JSON response")
+        }
+        if let delta = try streamer.finish(with: final) { emit(delta) }
     }
 }

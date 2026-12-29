@@ -147,7 +147,7 @@ func runStructuredJSONStreamTests() {
         var threw = false
         do { _ = try s.finish(with: #"{"b": 2}"#) } catch let e as StructuredJSONStreamError {
             threw = true
-            try assertTrue(e.message.contains("append-only"), e.message)
+            try assertTrue(e.message.contains("streamed output is incomplete"), e.message)
         }
         try assertTrue(threw, "divergence must be loud, never a silently corrupt stream")
     }

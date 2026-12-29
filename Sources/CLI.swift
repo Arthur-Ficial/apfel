@@ -237,14 +237,14 @@ func respondStructured(
 
     if stream && outputFormat == .plain {
         // One sink across retries: a re-run never reprints the sent prefix (#182).
-        let sink = StreamPrintSink()
+        let sink = StructuredJSONPrintSink()
         try await withModelRetry(maxRetries: retryMax) {
             var last: GeneratedContent?
             for try await snapshot in session.streamResponse(to: prompt, schema: schema, options: genOpts) {
                 last = snapshot.content
                 await sink.feed(cumulative: renderer.stablePrefix(snapshot.content))
             }
-            if let last { await sink.feed(cumulative: renderer.finalJSON(last)) }
+            try await sink.finish(with: last.map { renderer.finalJSON($0) })
         }
         print("")
         return
