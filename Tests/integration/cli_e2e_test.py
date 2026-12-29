@@ -500,10 +500,11 @@ def test_count_tokens_fallback_warning_names_real_reason():
 
 def test_count_tokens_strict_exit_over_budget():
     """--strict exits 4 when input exceeds the token budget.
-    50 000 x's ≈ 6 200 real tokens (measured: 20 000 x's → 2 508 tokens),
-    safely above the 3 584-token budget regardless of tokenizer path.
+    About 8 x's make one token (measured: 20 000 x's → 2 508 tokens), so 16
+    per window token is twice the runtime window, whatever its size (#509).
     """
-    huge = "x" * 50000
+    probe = run_cli(["--count-tokens", "-o", "json", "x"], timeout=30)
+    huge = "x" * (json.loads(probe.stdout)["context_size"] * 16)
     result = run_cli(["--count-tokens", "--strict", huge], timeout=30)
     assert result.returncode == 4, f"expected exit 4, got {result.returncode}: {result.stderr}"
 
@@ -1969,7 +1970,9 @@ ONELINER_PROMPTS = [
     # macOS 26's smaller context window makes the model expand awk asks into
     # multi-line scripts about half the time (#552); 8 accommodates that.
     ("awk one-liner to sum the second column of a csv", 8),
-    ("curl command to POST json to an api with a bearer token", 4),
+    # AFM 3 Core Advanced puts each curl option on its own line (#509): the
+    # method, two headers, the body and the URL make 5.
+    ("curl command to POST json to an api with a bearer token", 5),
     ("jq command to extract the name field from every element of an array", 4),
     ("command to list all outdated homebrew packages", 4),
 ]
