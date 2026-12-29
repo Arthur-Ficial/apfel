@@ -7,6 +7,10 @@ and this project adheres to [https://semver.org/](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `--stream --schema` (including with `--messages`) now exits with an error if a retry changes JSON already printed. Output stays incomplete, without a retry banner or a second document. A stream that returns no response also exits with an error.
+
 ## [1.20.0] - 2026-11-24
 
 ### Changed

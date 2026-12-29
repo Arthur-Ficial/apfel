@@ -175,6 +175,44 @@ func runStreamPrintSinkTests() {
         try assertEqual(recorder.callCount, 2, "two chunks: base text, then modifier")
     }
 
+    testAsync("structured retry: a matching prefix completes one JSON document") {
+        let recorder = SinkRecorder()
+        let sink = StructuredJSONPrintSink(emit: { recorder.append($0) })
+        await sink.feed(cumulative: #"{"city": "Pa"#)
+        await sink.feed(cumulative: #"{"city": ""#)
+        await sink.feed(cumulative: #"{"city": "Paris"#)
+        try await sink.finish(with: #"{"city": "Paris"}"#)
+        try assertEqual(recorder.joined, #"{"city": "Paris"}"#)
+    }
+
+    testAsync("structured retry: a different answer fails without printing a banner or replacement") {
+        let recorder = SinkRecorder()
+        let sink = StructuredJSONPrintSink(emit: { recorder.append($0) })
+        let prefix = #"{"city": "Paris"#
+        await sink.feed(cumulative: prefix)
+        try assertEqual(recorder.joined, prefix)
+        await sink.feed(cumulative: #"{"city": "London"#)
+        do {
+            try await sink.finish(with: #"{"city": "London"}"#)
+            throw TestFailure("expected a divergent retry to fail")
+        } catch let error as StructuredJSONStreamError {
+            try assertTrue(error.localizedDescription.contains("final JSON"))
+        }
+        try assertEqual(recorder.joined, prefix)
+    }
+
+    testAsync("structured stream: no snapshots fails without emitting anything") {
+        let recorder = SinkRecorder()
+        let sink = StructuredJSONPrintSink(emit: { recorder.append($0) })
+        do {
+            try await sink.finish(with: nil)
+            throw TestFailure("expected an empty stream to fail")
+        } catch let error as StructuredJSONStreamError {
+            try assertTrue(error.localizedDescription.contains("without a JSON response"))
+        }
+        try assertEqual(recorder.callCount, 0)
+    }
+
     // StreamPrintSink must be Sendable so it can be shared across the isolation
     // hops a retried async operation crosses.
     testAsync("StreamPrintSink conforms to Sendable") {
