@@ -19,6 +19,14 @@ func runTypedErrorMappingTests() {
             "Input exceeds the model's context window: the input is 4310 tokens, the window is 4096 tokens. Shorten the conversation history."
         )
     }
+    test("contextWindowExceeded within the window blames the output reserve, not the window (#509)") {
+        for tokenCount in [8048, 8192] {
+            try assertEqual(
+                ApfelError.contextWindowExceeded(tokenCount: tokenCount, contextSize: 8192).openAIMessage,
+                "Input leaves too little of the model's context window for the answer: the input is \(tokenCount) tokens, the window is 8192 tokens. Shorten the input or lower the output reserve."
+            )
+        }
+    }
     test("contextWindowExceeded wire fields match .contextOverflow") {
         let e = ApfelError.contextWindowExceeded(tokenCount: 9000, contextSize: 8192)
         try assertEqual(e.cliLabel, "[context overflow]")

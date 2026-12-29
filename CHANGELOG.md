@@ -7,6 +7,10 @@ and this project adheres to [https://semver.org/](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- An input that fits the context window but not together with the output reserve no longer reports "exceeds the model's context window: the input is 8048 tokens, the window is 8192 tokens". The message now says the input leaves too little room for the answer. Exit code 4, HTTP 400 and `context_length_exceeded` are unchanged (#509).
+
 ## [1.20.0] - 2026-11-24
 
 ### Changed
