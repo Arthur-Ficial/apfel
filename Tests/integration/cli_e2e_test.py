@@ -1207,6 +1207,32 @@ def test_empty_file_redirect_no_hint(tmp_path):
     assert "piped input was empty" not in result.stderr
 
 
+# --- Piped text whitespace tests ---
+
+
+@pytest.mark.parametrize("piped, expected", [
+    ("    total = 0\n    return total\n", "    total = 0\n    return total"),
+    ("\n  \n\ttotal = 0\n\treturn total\n\n", "\ttotal = 0\n\treturn total"),
+    ("\r\n    total = 0\r\n    return total\r\n", "    total = 0\r\n    return total"),
+    ("hi\n", "hi"),
+])
+def test_piped_text_keeps_first_line_indentation(piped, expected):
+    """Only blank leading lines and trailing whitespace are dropped from piped
+    text; the first line keeps its indentation (model-free via --count-tokens)."""
+    result = run_cli_bytes(
+        ["--debug", "--count-tokens", "Review this"], piped.encode(), timeout=30)
+    stderr = result.stderr.decode()
+    assert result.returncode == 0, stderr
+    assert f"chars):\n{expected}\n\nReview this\n" in stderr
+
+
+def test_whitespace_only_pipe_counts_as_empty():
+    """Whitespace-only piped input still gets the empty-pipe hint."""
+    result = run_cli([], input_text="  \n\t\n  ", timeout=10)
+    assert result.returncode == 2
+    assert "piped input was empty" in result.stderr
+
+
 # --- Release info tests ---
 
 

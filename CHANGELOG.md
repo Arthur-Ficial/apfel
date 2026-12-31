@@ -7,6 +7,10 @@ and this project adheres to [https://semver.org/](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Piping code into apfel now preserves the indentation of the first nonblank line.
+
 ## [1.20.0] - 2026-11-24
 
 ### Changed
