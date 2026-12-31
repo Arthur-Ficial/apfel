@@ -177,9 +177,15 @@ package enum ContextManager {
             baseEntries.append(.instructions(instr))
         }
 
-        // Tool results resolve their name through the call they answer (#482).
-        let callNames = ToolExchangeGrouping.callNames(in: history)
-        let historyEntries = try history.compactMap { try historyEntry(for: $0, options: options, callNames: callNames) }
+        // Tool results resolve their name through the call they answer (#482),
+        // in their own exchange only: a later exchange may reuse the same id.
+        var callNames: [String: String] = [:]
+        let historyEntries = try history.compactMap { message in
+            if message.role == "assistant" {
+                callNames = ToolExchangeGrouping.callNames(in: [message])
+            }
+            return try historyEntry(for: message, options: options, callNames: callNames)
+        }
         // Image-bearing final turns are built from their pieces so the entry
         // matches what respond() will actually send (#510); the text-only
         // path is byte-identical to before.

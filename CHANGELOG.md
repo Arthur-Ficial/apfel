@@ -7,6 +7,10 @@ and this project adheres to [https://semver.org/](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- A tool result in the conversation history takes its function name from the assistant message it answers. Before, when two exchanges reused the same `tool_call_id`, `ContextManager` labelled the later result with the first exchange's function.
+
 ## [1.20.0] - 2026-11-24
 
 ### Changed
