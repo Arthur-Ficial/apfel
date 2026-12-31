@@ -18,11 +18,13 @@ apfel --chat --context-status                    # print context fill after each
 |---|---|---|
 | `newest-first` (default) | Most recent turns. Old turns are dropped when the window fills. | Normal chat. You want the model to remember what you just said. |
 | `oldest-first` | Earliest turns. New turns are dropped when the window fills. | Instructions or context at the start of a session that must never fall out. |
-| `sliding-window` | Up to the last N turns when trimming history (`--context-max-turns N`). | Keep recent context and limit how much history survives a rotation. |
+| `sliding-window` | A rolling window of the last N turns (`--context-max-turns N`). | Keep recent history within the token budget. |
 | `summarize` | Old turns compressed into a short summary by the on-device model, then appended as context. | Long sessions where you want continuity without losing old content entirely. Costs one extra on-device inference per rotation. |
 | `strict` | Everything. Errors with `contextOverflow` when the window fills. | CI, scripts, batch pipelines - fail loud instead of silently dropping content. |
 
-## When chat trims history
+## When the sliding window applies
+
+With `x_context_strategy` set to `sliding-window`, the server applies `x_context_max_turns` on every request, even when the full history fits the input budget.
 
 In `--chat`, apfel checks the transcript after each turn. While it fits the input budget, the session keeps its history even if it has more than `--context-max-turns` turns.
 
