@@ -78,6 +78,43 @@ def test_multiply_string_args_are_coerced():
     assert text == "999"
 
 
+def test_subtract_uses_each_operand_once_regardless_of_key_order():
+    for args in ({"b": 3, "value": "10"}, {"value": "10", "b": 3},
+                 {"value": 3, "a": 10}, {"a": 10, "value": 3}):
+        text, is_error = call_tool("subtract", args)
+        assert not is_error, text
+        assert text == "7", args
+
+
+def test_binary_tools_reject_missing_operands():
+    for name in ("add", "subtract", "multiply", "divide", "power"):
+        for args in ({"b": 3}, {"a": 10}, {}):
+            text, is_error = call_tool(name, args)
+            assert is_error, (name, args, text)
+
+
+def test_binary_tools_still_accept_two_improvised_operands():
+    for args in ({"x": "10", "y": "2"}, {"numbers": [10, 2]}):
+        text, is_error = call_tool("divide", args)
+        assert not is_error, text
+        assert text == "5"
+
+
+def test_round_number_uses_each_operand_once_regardless_of_key_order():
+    for args in (
+        {"decimals": 2, "value": 3.14159},
+        {"value": 3.14159, "decimals": 2},
+        {"n": 2, "value": 3.14159},
+        {"decimals": 2, "a": 3.14159},
+        {"a": 3.14159, "decimals": 2},
+        {"x": 3.14159, "y": 2},
+    ):
+        text, is_error = call_tool("round_number", args)
+        assert not is_error, (args, text)
+        assert text == "3.14", args
+
+
+
 def test_sqrt_string_arg_is_coerced():
     text, is_error = call_tool("sqrt", {"value": "144"})
     assert not is_error

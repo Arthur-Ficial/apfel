@@ -135,9 +135,28 @@ def to_num(v):
 
 def execute(name, args):
     """Execute a tool by name. Tolerates improvised argument keys."""
-    nums = get_nums(args)
-    a_raw = args.get("a", nums[0] if nums else 0)
-    b_raw = args.get("b", nums[1] if len(nums) > 1 else 0)
+    if name in ("add", "subtract", "multiply", "divide", "power"):
+        # A named operand must not double as the other operand's fallback.
+        extra = {k: v for k, v in args.items() if k not in ("a", "b")}
+        fallback = iter(get_nums(extra))
+        a_raw = args["a"] if "a" in args else next(fallback, None)
+        b_raw = args["b"] if "b" in args else next(fallback, None)
+        if a_raw is None or b_raw is None:
+            return f"Error: {name} requires two numbers"
+    elif name == "round_number":
+        # Named decimals/n must not double as the value fallback.
+        extra = {k: v for k, v in args.items() if k not in ("a", "decimals", "n")}
+        fallback = iter(get_nums(extra))
+        a_raw = args["a"] if "a" in args else next(fallback, 0)
+        b_raw = (
+            args["decimals"] if "decimals" in args
+            else args["n"] if "n" in args
+            else next(fallback, 0)
+        )
+    else:
+        nums = get_nums(args)
+        a_raw = args.get("a", nums[0] if nums else 0)
+        b_raw = args.get("b", nums[1] if len(nums) > 1 else 0)
     a = to_num(a_raw)
     b = to_num(b_raw)
     if a is None:
@@ -161,8 +180,7 @@ def execute(name, args):
         elif name == "power":
             r = a ** b
         elif name == "round_number":
-            decimals = int(args.get("decimals", args.get("n", nums[1] if len(nums) > 1 else 0)))
-            r = round(a, decimals)
+            r = round(a, int(b))
         else:
             return f"Error: unknown tool '{name}'"
 
