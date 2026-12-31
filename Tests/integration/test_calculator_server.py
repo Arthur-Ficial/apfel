@@ -100,6 +100,21 @@ def test_binary_tools_still_accept_two_improvised_operands():
         assert text == "5"
 
 
+def test_round_number_uses_each_operand_once_regardless_of_key_order():
+    for args in (
+        {"decimals": 2, "value": 3.14159},
+        {"value": 3.14159, "decimals": 2},
+        {"n": 2, "value": 3.14159},
+        {"decimals": 2, "a": 3.14159},
+        {"a": 3.14159, "decimals": 2},
+        {"x": 3.14159, "y": 2},
+    ):
+        text, is_error = call_tool("round_number", args)
+        assert not is_error, (args, text)
+        assert text == "3.14", args
+
+
+
 def test_sqrt_string_arg_is_coerced():
     text, is_error = call_tool("sqrt", {"value": "144"})
     assert not is_error
