@@ -349,6 +349,26 @@ func runInputTokensCountTests() {
         try assertTrue(list.lowerBound < format.lowerBound, "list must precede the format block: \(t.content)")
     }
 
+    testAsync("prepared input: a reused tool_call_id resolves to the call in its own exchange") {
+        func call(_ name: String) -> OpenAIMessage {
+            OpenAIMessage(role: "assistant", content: nil, tool_calls: [
+                ToolCall(id: "call_0", type: "function", function: ToolCallFunction(name: name, arguments: "{}"))
+            ])
+        }
+        func result(_ text: String) -> OpenAIMessage {
+            OpenAIMessage(role: "tool", content: .text(text), tool_call_id: "call_0")
+        }
+        let prepared = try await ContextManager.prepareEntries(
+            messages: [user("Find a hotel"), call("search"), result("Hotel A"),
+                       user("Check prices"), call("prices"), result("$75")],
+            tools: nil, options: .defaults)
+        let names = prepared.history.compactMap { entry -> String? in
+            if case .toolOutput(let output) = entry { return output.toolName }
+            return nil
+        }
+        try assertEqual(names, ["search", "prices"])
+    }
+
     test("runtime input entries: a transcript without instructions gets the runtime's default slot") {
         let prompt = makePromptEntry("hi")
         let normalized = runtimeInputEntries([prompt])
