@@ -18,9 +18,17 @@ apfel --chat --context-status                    # print context fill after each
 |---|---|---|
 | `newest-first` (default) | Most recent turns. Old turns are dropped when the window fills. | Normal chat. You want the model to remember what you just said. |
 | `oldest-first` | Earliest turns. New turns are dropped when the window fills. | Instructions or context at the start of a session that must never fall out. |
-| `sliding-window` | A rolling window of the last N turns (`--context-max-turns N`). | Predictable memory usage, simple last-N-turns semantics. |
+| `sliding-window` | A rolling window of the last N turns (`--context-max-turns N`). | Keep recent history within the token budget. |
 | `summarize` | Old turns compressed into a short summary by the on-device model, then appended as context. | Long sessions where you want continuity without losing old content entirely. Costs one extra on-device inference per rotation. |
 | `strict` | Everything. Errors with `contextOverflow` when the window fills. | CI, scripts, batch pipelines - fail loud instead of silently dropping content. |
+
+## When the sliding window applies
+
+With `x_context_strategy` set to `sliding-window`, the server applies `x_context_max_turns` on every request, even when the full history fits the input budget.
+
+In `--chat`, apfel checks the transcript after each turn. While it fits the input budget, the session keeps its history even if it has more than `--context-max-turns` turns.
+
+For example, with `--context-strategy sliding-window --context-max-turns 6`, eight short messages can all stay in context. Once the transcript exceeds the budget, apfel keeps the initial instructions and considers the six most recent turns. If those still exceed the budget, it drops older turns from that selection until the rest fit. Without a turn limit, the token budget alone determines how many recent turns survive.
 
 ## Tool exchanges are never split
 
@@ -33,11 +41,11 @@ An assistant `tool_calls` message and the `tool` messages that answer it are one
 
 ## Output token reserve
 
-`--context-output-reserve N` (default `512`) reserves `N` tokens of the window for the model's response. The remaining `4096 - N` tokens are available for input + history (4096 is the window on macOS 26 and on M1/M2 Macs, 8192 on M3+ Macs with macOS 27; read dynamically at runtime, so on an 8192 machine it is `8192 - N`). Lower the reserve if your prompts are long and your answers are short, raise it if answers get cut off.
+`--context-output-reserve N` sets aside `N` tokens for the model's response. The input budget is the runtime context size minus that reserve. With the default reserve of 512, a 4096-token window leaves 3584 tokens for input and history, and an 8192-token window leaves 7680.
 
 ## Context status
 
-`--context-status` prints the current chat context fill after each turn, for example `[context 2381/3584 tokens, 66%, 1203 remaining]`. It uses the same token count and input budget that apfel already checks before rotating context.
+`--context-status` prints the token count **before** chat trims the transcript. For example, `[context 2381/3584 tokens, 66%, 1203 remaining]` shows 2381 tokens used out of the input budget. A reading above 100% describes the transcript that triggered rotation. Use the next turn's reading to see the updated usage. `--quiet` suppresses these status lines.
 
 ## Environment variables
 
