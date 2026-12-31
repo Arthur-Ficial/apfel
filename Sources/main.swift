@@ -79,7 +79,7 @@ func readStdinData() throws -> Data {
 
 /// Turn piped stdin into prompt text: a piped PDF or image is extracted via lesbar
 /// (OCR + "what the image is about", same as `-f`); anything else is decoded as UTF-8
-/// text — apfel's existing pipe behaviour. Empty stdin returns "".
+/// text — apfel's existing pipe behaviour. Empty or whitespace-only stdin returns "".
 /// Throws `CLIParseError` when the bytes are a PDF/image but extraction fails.
 func stdinPromptText(_ data: Data) throws -> String {
     if data.isEmpty { return "" }
@@ -89,7 +89,15 @@ func stdinPromptText(_ data: Data) throws -> String {
     guard let text = String(data: data, encoding: .utf8) else {
         throw CLIParseError("stdin is not valid UTF-8 text (\(data.count) bytes read)")
     }
-    return text.trimmingCharacters(in: .whitespacesAndNewlines)
+    // Drop blank leading lines and trailing whitespace, but keep the first line's
+    // indentation: it is significant in piped code.
+    let scalars = text.unicodeScalars
+    let isText = { (c: Unicode.Scalar) in !CharacterSet.whitespacesAndNewlines.contains(c) }
+    guard let first = scalars.firstIndex(where: isText),
+          let last = scalars.lastIndex(where: isText) else { return "" }
+    let lineStart = scalars[..<first].lastIndex { CharacterSet.newlines.contains($0) }
+        .map { scalars.index(after: $0) } ?? scalars.startIndex
+    return String(scalars[lineStart...last])
 }
 
 // MARK: - Argument Parsing
