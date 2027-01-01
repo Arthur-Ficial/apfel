@@ -51,12 +51,14 @@ func runToolOutputTruncatorTests() {
         try assertTrue(n >= 0 && n < 2000, "shown tokens \(n) must be in [0, 2000)")
     }
 
-    test("tiny budgets keep only the prefix that fits (#221)") {
+    test("tiny budgets keep a prefix and say it is cut off when that fits (#221)") {
         let text = "head" + String(repeating: "data", count: 29)
         for budget in 0...24 {
             let r = ToolOutputTruncator.truncate(text, tokenCount: text.count / 4, budgetTokens: budget)
             try assertTrue(r.wasTruncated)
-            try assertEqual(r.text, String(text.prefix(budget * 4)))
+            let expected = budget > 8 ? String(text.prefix((budget - 8) * 4)) + " [cut off, incomplete]" : String(text.prefix(budget * 4))
+            try assertEqual(r.text, expected)
+            try assertTrue(r.text.count <= budget * 4)
         }
     }
 
