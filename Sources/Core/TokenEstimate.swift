@@ -25,7 +25,7 @@ public enum TokenEstimate {
     }
 
     /// Estimate a prompt without a model session. Zero system tokens means no system entry.
-    public static func promptFallback(promptTokens: Int, systemTokens: Int) -> Int {
+    package static func promptFallback(promptTokens: Int, systemTokens: Int) -> Int {
         return transcriptFallback(textTokens: promptTokens + systemTokens, entries: systemTokens > 0 ? 2 : 1)
     }
 }
