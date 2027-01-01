@@ -15,6 +15,11 @@ func runTokenEstimateTests() {
         try assertEqual(TokenEstimate.transcriptFallback(textTokens: 981, entries: 41), 981 + 64 + 41 * 5)
     }
 
+    test("offline prompt totals include framing with and without a system prompt") {
+        try assertEqual(TokenEstimate.promptFallback(promptTokens: 3550, systemTokens: 0), 3619)
+        try assertEqual(TokenEstimate.promptFallback(promptTokens: 3550, systemTokens: 10), 3634)
+    }
+
     test("the estimate covers the measured real count for a 41-message transcript") {
         // Real prompt_tokens 1218 for 20 note pairs + 1 prompt (3927 chars).
         let estimate = TokenEstimate.transcriptFallback(textTokens: 3927 / 4, entries: 41)

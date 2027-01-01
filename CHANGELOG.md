@@ -7,6 +7,10 @@ and this project adheres to [https://semver.org/](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- When Apple Intelligence is unavailable, `--count-tokens` now includes chat framing in its total, so `--strict` no longer accepts prompts over the fallback budget.
+
 ## [1.20.0] - 2026-11-24
 
 ### Changed
