@@ -11,8 +11,10 @@ import Foundation
 /// A large tool result (file reader, web fetch, DB query) fed back verbatim
 /// either overflows the context window after the tool already ran (CLI) or is
 /// dropped whole by the context trimmer while the prompt still references it
-/// (server) - a confident hallucination. This keeps the head and the tail
-/// (the two most useful ends) and drops the middle, leaving an explicit marker.
+/// (server) - a confident hallucination. For budgets above 24 tokens, truncation
+/// keeps the head and tail and replaces the middle with a marker. Smaller
+/// budgets keep a prefix followed by a short marker. Budgets too small for the
+/// short marker get a plain prefix.
 ///
 /// The split is character-proportional to the measured tokens-per-character
 /// ratio: token counting itself needs the model (root target), so the caller
@@ -21,6 +23,10 @@ public enum ToolOutputTruncator {
 
     /// Token headroom reserved for the truncation marker itself.
     static let markerReserveTokens = 24
+
+    /// Used when the full marker does not fit, so the model still knows data is missing.
+    static let shortMarker = " [cut off, incomplete]"
+    static let shortMarkerReserveTokens = 8
 
     /// The outcome of a truncation attempt.
     public struct Result: Equatable, Sendable {
@@ -36,7 +42,7 @@ public enum ToolOutputTruncator {
     }
 
     /// Truncate `text` (which measures `tokenCount` tokens) to fit within
-    /// `budgetTokens`, keeping the head and tail and inserting a marker.
+    /// `budgetTokens`.
     ///
     /// Returns the text unchanged when it already fits (`tokenCount <=
     /// budgetTokens`) or when it is empty.
@@ -53,10 +59,17 @@ public enum ToolOutputTruncator {
 
         let tokensPerChar = Double(tokenCount) / Double(charCount)
         // Reserve headroom for the marker text so the marked result still fits.
-        let contentTokenBudget = max(0, budgetTokens - markerReserveTokens)
+        let includeMarker = budgetTokens > markerReserveTokens
+        let includeShortMarker = !includeMarker && budgetTokens > shortMarkerReserveTokens
+        let reservedTokens = includeMarker ? markerReserveTokens : includeShortMarker ? shortMarkerReserveTokens : 0
+        let contentTokenBudget = max(0, budgetTokens - reservedTokens)
         // Characters that fit in the content budget at the measured ratio.
         var allowedChars = tokensPerChar > 0 ? Int(Double(contentTokenBudget) / tokensPerChar) : 0
         allowedChars = min(max(allowedChars, 0), charCount)
+
+        guard includeMarker else {
+            return Result(text: String(text.prefix(allowedChars)) + (includeShortMarker ? shortMarker : ""), wasTruncated: true)
+        }
 
         let headChars = allowedChars / 2
         let tailChars = allowedChars - headChars

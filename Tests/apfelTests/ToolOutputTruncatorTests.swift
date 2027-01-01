@@ -51,10 +51,28 @@ func runToolOutputTruncatorTests() {
         try assertTrue(n >= 0 && n < 2000, "shown tokens \(n) must be in [0, 2000)")
     }
 
-    test("tiny budget still produces a valid marked result without crashing (#221)") {
-        let text = String(repeating: "z", count: 1000)
-        let r = ToolOutputTruncator.truncate(text, tokenCount: 1000, budgetTokens: 1)
+    test("tiny budgets keep a prefix and say it is cut off when that fits (#221)") {
+        let text = "head" + String(repeating: "data", count: 29)
+        for budget in 0...24 {
+            let r = ToolOutputTruncator.truncate(text, tokenCount: text.count / 4, budgetTokens: budget)
+            try assertTrue(r.wasTruncated)
+            let expected = budget > 8 ? String(text.prefix((budget - 8) * 4)) + " [cut off, incomplete]" : String(text.prefix(budget * 4))
+            try assertEqual(r.text, expected)
+            try assertTrue(r.text.count <= budget * 4)
+        }
+    }
+
+    test("truncation cannot make a short tool result larger (#221)") {
+        let text = String(repeating: "data", count: 10)
+        let r = ToolOutputTruncator.truncate(text, tokenCount: 10, budgetTokens: 8)
         try assertTrue(r.wasTruncated)
+        try assertTrue(r.text.count / 4 <= 8)
+    }
+
+    test("budget just above the marker reserve keeps the marker (#221)") {
+        let text = String(repeating: "data", count: 30)
+        let r = ToolOutputTruncator.truncate(text, tokenCount: 30, budgetTokens: 25)
         try assertTrue(r.text.contains("[tool output truncated:"))
+        try assertTrue(r.text.count / 4 <= 25)
     }
 }
