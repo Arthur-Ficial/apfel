@@ -359,14 +359,14 @@ func countTokens(
         var msgs: [OpenAIMessage] = []
         if let sys = systemPrompt { msgs.append(OpenAIMessage(role: "system", content: .text(sys))) }
         msgs.append(OpenAIMessage(role: "user", content: .text(mergedPrompt)))
-        let (_, _, withTools, _) = try await ContextManager.makeSession(
+        let withTools = try await ContextManager.prepareEntries(
             messages: msgs, tools: mcpTools, options: options, jsonMode: false, toolChoice: nil)
         inputEntries = sessionInputEntries(
-            builtEntries: withTools, finalPrompt: mergedPrompt, options: options)
-        let (_, _, withoutTools, _) = try await ContextManager.makeSession(
+            builtEntries: withTools.base, finalPrompt: mergedPrompt, options: options)
+        let withoutTools = try await ContextManager.prepareEntries(
             messages: msgs, tools: nil, options: options, jsonMode: false, toolChoice: nil)
         noToolEntries = sessionInputEntries(
-            builtEntries: withoutTools, finalPrompt: mergedPrompt, options: options)
+            builtEntries: withoutTools.base, finalPrompt: mergedPrompt, options: options)
     } else {
         var builtEntries: [Transcript.Entry] = []
         if let sys = systemPrompt, !sys.isEmpty {

@@ -7,6 +7,10 @@ and this project adheres to [https://semver.org/](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `--count-tokens --mcp` reports an over-budget prompt instead of aborting with a context overflow error; exit 4 now only with `--strict`.
+
 ## [1.20.0] - 2026-11-24
 
 ### Changed
