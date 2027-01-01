@@ -511,8 +511,12 @@ def test_count_tokens_strict_exit_over_budget():
 @pytest.mark.model
 @pytest.mark.parametrize("extra_args, expected_exit", [([], 0), (["--strict"], 4)])
 def test_count_tokens_mcp_over_budget(extra_args, expected_exit):
+    # The context window differs between Macs, so size the prompt from the reported one.
+    probe = run_cli(["--count-tokens", "-o", "json", "x"], timeout=60)
+    assert probe.returncode == 0, probe.stderr
+    prompt = "x" * (json.loads(probe.stdout)["context_size"] * 12)
     result = run_cli(
-        ["--count-tokens", "-o", "json", "--mcp", MCP_CALC, *extra_args, "x" * 50000],
+        ["--count-tokens", "-o", "json", "--mcp", MCP_CALC, *extra_args, prompt],
         timeout=60,
     )
     assert result.returncode == expected_exit, result.stderr
